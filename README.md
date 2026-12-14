@@ -1,2 +1,48 @@
-# f1-race-pipeline
-End-to-end data pipeline for Formula 1 race data: OpenF1 API → BigQuery → dashboard
+# 🏎️ f1-race-pipeline
+
+End-to-end data pipeline for Formula 1 race data: **OpenF1 API → BigQuery → dashboard**.
+
+> 🚧 Work in progress
+
+## Why this project
+
+Live F1 data is only available during race weekends, so this pipeline also includes a
+**race replay simulator** that streams a past race as if it were happening live.
+
+## Architecture
+
+```
+OpenF1 API → Python ingestion → BigQuery (raw) → transformations → data quality tests → dashboard
+```
+
+## Project structure
+
+| Folder | What lives here |
+|---|---|
+| `src/ingestion/` | Python code that pulls data from the OpenF1 API |
+| `sql/` | Transformations (raw → clean → analytics tables) |
+| `tests/` | Data quality and code tests |
+| `data/raw/` | Local raw data (not committed to Git) |
+
+## Getting started
+
+```bash
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+## Roadmap
+
+- [x] Repo setup
+- [ ] Ingestion: pull one race from OpenF1
+- [ ] Load raw data to BigQuery
+- [ ] Transformations
+- [ ] Data quality tests
+- [ ] Race replay simulator
+- [ ] Dashboard
+- [ ] Automation with GitHub Actions
+
+## Data source
+
+[OpenF1](https://openf1.org) — free, open-source API for Formula 1 data.
