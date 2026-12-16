@@ -32,6 +32,15 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+### Download a race
+
+```bash
+python -m src.ingestion.fetch_race --year 2025 --location Monza
+```
+
+This saves one JSON file per dataset (laps, pit stops, positions, weather...) to
+`data/raw/<session_key>/`, plus a `_metadata.json` with row counts and fetch time.
+
 ## Roadmap
 
 - [x] Repo setup
