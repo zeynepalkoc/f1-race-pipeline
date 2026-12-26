@@ -1,0 +1,72 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from src.ingestion import fetch_race
+
+
+class GetJsonTests(unittest.TestCase):
+    @patch("src.ingestion.fetch_race.time.sleep")
+    @patch("src.ingestion.fetch_race.requests.get")
+    def test_retries_rate_limit_then_returns_data(self, get, sleep):
+        limited = Mock(status_code=429)
+        success = Mock(status_code=200)
+        success.json.return_value = [{"lap_number": 1}]
+        get.side_effect = [limited, success]
+
+        self.assertEqual(fetch_race.get_json("laps", {"session_key": 9912}), [{"lap_number": 1}])
+        self.assertEqual(get.call_count, 2)
+        sleep.assert_called_once_with(2)
+
+    @patch("src.ingestion.fetch_race.requests.get")
+    def test_no_matching_rows_returns_empty_list(self, get):
+        get.return_value = Mock(status_code=404)
+        self.assertEqual(fetch_race.get_json("weather", {"session_key": 9912}), [])
+
+    @patch("src.ingestion.fetch_race.time.sleep")
+    @patch("src.ingestion.fetch_race.requests.get")
+    def test_repeated_server_errors_raise_after_retries(self, get, _sleep):
+        get.return_value = Mock(status_code=503)
+        with self.assertRaisesRegex(RuntimeError, "still failing"):
+            fetch_race.get_json("laps", {})
+        self.assertEqual(get.call_count, fetch_race.MAX_RETRIES)
+
+
+class RaceIngestionTests(unittest.TestCase):
+    @patch("src.ingestion.fetch_race.get_json")
+    def test_unknown_location_lists_available_locations(self, get_json):
+        get_json.return_value = [{"location": "Monza"}, {"location": "Spa"}]
+        with self.assertRaisesRegex(SystemExit, "Available: Monza, Spa"):
+            fetch_race.find_race_session(2025, "Unknown")
+
+    @patch("src.ingestion.fetch_race.time.sleep")
+    @patch("src.ingestion.fetch_race.get_json")
+    def test_saves_datasets_and_metadata(self, get_json, _sleep):
+        session = {"location": "Monza", "session_key": 9912}
+
+        def response(endpoint, params):
+            if endpoint == "sessions":
+                self.assertEqual(params, {"year": 2025, "session_name": "Race"})
+                return [session]
+            self.assertEqual(params, {"session_key": 9912})
+            return [{"sample": endpoint}]
+
+        get_json.side_effect = response
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(fetch_race, "RAW_DIR", Path(directory)):
+                output = fetch_race.fetch_race(2025, "monza")
+            self.assertEqual(output, Path(directory) / "9912")
+            for endpoint in fetch_race.ENDPOINTS:
+                with self.subTest(endpoint=endpoint):
+                    rows = json.loads((output / f"{endpoint}.json").read_text(encoding="utf-8"))
+                    self.assertEqual(rows, [{"sample": endpoint}])
+            metadata = json.loads((output / "_metadata.json").read_text(encoding="utf-8"))
+            self.assertEqual(metadata["session"], session)
+            self.assertEqual(metadata["row_counts"], {name: 1 for name in fetch_race.ENDPOINTS})
+            self.assertTrue(metadata["fetched_at"])
+
+
+if __name__ == "__main__":
+    unittest.main()
