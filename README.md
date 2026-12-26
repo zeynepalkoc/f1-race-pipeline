@@ -26,10 +26,22 @@ OpenF1 API → Python ingestion → BigQuery (raw) → transformations → data 
 
 ## Getting started
 
+From the project root, create and activate a virtual environment, then install the dependencies.
+
+**macOS / Linux:**
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+**Windows (PowerShell):**
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
 ## Roadmap
