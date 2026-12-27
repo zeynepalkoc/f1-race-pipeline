@@ -43,6 +43,22 @@ class RaceIngestionTests(unittest.TestCase):
 
     @patch("src.ingestion.fetch_race.time.sleep")
     @patch("src.ingestion.fetch_race.get_json")
+    def test_failed_refresh_removes_stale_completion_metadata(self, get_json, _sleep):
+        session = {"location": "Monza", "session_key": 9912}
+        get_json.side_effect = [[session], [{"driver_number": 1}], RuntimeError("API unavailable")]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "9912"
+            output.mkdir()
+            metadata = output / "_metadata.json"
+            metadata.write_text('{"old": true}', encoding="utf-8")
+            with patch.object(fetch_race, "RAW_DIR", Path(directory)):
+                with self.assertRaisesRegex(RuntimeError, "API unavailable"):
+                    fetch_race.fetch_race(2025, "Monza")
+            self.assertFalse(metadata.exists())
+            self.assertTrue((output / "drivers.json").exists())
+
+    @patch("src.ingestion.fetch_race.time.sleep")
+    @patch("src.ingestion.fetch_race.get_json")
     def test_saves_datasets_and_metadata(self, get_json, _sleep):
         session = {"location": "Monza", "session_key": 9912}
 
