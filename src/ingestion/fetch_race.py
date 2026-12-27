@@ -73,6 +73,9 @@ def fetch_race(year: int, location: str) -> Path:
     out_dir = RAW_DIR / str(session_key)
     log.info("Race found: %s %d (session_key=%s)", session["location"], year, session_key)
 
+    # Invalidate the old summary before replacing any dataset.
+    metadata_path = out_dir / "_metadata.json"
+    metadata_path.unlink(missing_ok=True)
     row_counts = {}
     for endpoint in ENDPOINTS:
         time.sleep(SECONDS_BETWEEN_REQUESTS)
@@ -87,7 +90,7 @@ def fetch_race(year: int, location: str) -> Path:
             "fetched_at": datetime.now(timezone.utc).isoformat(),
             "row_counts": row_counts,
         },
-        out_dir / "_metadata.json",
+        metadata_path,
     )
     log.info("Saved to %s", out_dir)
     return out_dir
