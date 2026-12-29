@@ -41,7 +41,10 @@ def get_json(endpoint: str, params: dict) -> list[dict]:
             log.warning("%s: network error (%s), attempt %d/%d", endpoint, error, attempt, MAX_RETRIES)
         else:
             if response.status_code == 200:
-                return response.json()
+                data = response.json()
+                if not isinstance(data, list) or any(not isinstance(row, dict) for row in data):
+                    raise ValueError(f"{endpoint}: expected a list of records from OpenF1")
+                return data
             if response.status_code == 404:
                 # OpenF1 answers 404 when a filter matches no rows.
                 return []

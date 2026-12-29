@@ -21,6 +21,16 @@ class GetJsonTests(unittest.TestCase):
         sleep.assert_called_once_with(2)
 
     @patch("src.ingestion.fetch_race.requests.get")
+    def test_rejects_unexpected_response_shape(self, get):
+        response = Mock(status_code=200)
+        get.return_value = response
+        for payload in ({"error": "unexpected"}, [1, 2]):
+            with self.subTest(payload=payload):
+                response.json.return_value = payload
+                with self.assertRaisesRegex(ValueError, "expected a list of records"):
+                    fetch_race.get_json("laps", {})
+
+    @patch("src.ingestion.fetch_race.requests.get")
     def test_no_matching_rows_returns_empty_list(self, get):
         get.return_value = Mock(status_code=404)
         self.assertEqual(fetch_race.get_json("weather", {"session_key": 9912}), [])
