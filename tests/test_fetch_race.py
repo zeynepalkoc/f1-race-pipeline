@@ -52,6 +52,27 @@ class RaceIngestionTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "Available: Monza, Spa"):
             fetch_race.find_race_session(2025, "Unknown")
 
+    @patch("src.ingestion.fetch_race.get_json")
+    def test_location_lookup_handles_missing_values_and_whitespace(self, get_json):
+        session = {"location": "Monza", "session_key": 9912}
+        get_json.return_value = [{"location": None}, {}, session]
+        self.assertEqual(fetch_race.find_race_session(2025, " monza "), session)
+
+    @patch("src.ingestion.fetch_race.get_json")
+    def test_ambiguous_location_is_not_silently_selected(self, get_json):
+        get_json.return_value = [
+            {"location": "Monza", "session_key": 1},
+            {"location": "Monza", "session_key": 2},
+        ]
+        with self.assertRaisesRegex(SystemExit, "Multiple races found"):
+            fetch_race.find_race_session(2025, "Monza")
+
+    @patch("src.ingestion.fetch_race.get_json")
+    def test_unknown_location_omits_missing_values(self, get_json):
+        get_json.return_value = [{"location": None}, {}, {"location": "Spa"}]
+        with self.assertRaisesRegex(SystemExit, "Available: Spa"):
+            fetch_race.find_race_session(2025, "Unknown")
+
     @patch("src.ingestion.fetch_race.time.sleep")
     @patch("src.ingestion.fetch_race.get_json")
     def test_failed_refresh_removes_stale_completion_metadata(self, get_json, _sleep):

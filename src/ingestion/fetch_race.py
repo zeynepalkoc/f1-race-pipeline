@@ -59,10 +59,20 @@ def get_json(endpoint: str, params: dict) -> list[dict]:
 def find_race_session(year: int, location: str) -> dict:
     """Return the Race session for a given year and location (e.g. 'Monza')."""
     sessions = get_json("sessions", {"year": year, "session_name": "Race"})
-    matches = [s for s in sessions if s.get("location", "").lower() == location.lower()]
+    target = location.strip().casefold()
+    matches = [
+        session for session in sessions
+        if isinstance(session.get("location"), str)
+        and session["location"].strip().casefold() == target
+    ]
     if not matches:
-        available = sorted({s.get("location", "?") for s in sessions})
+        available = sorted({
+            session["location"] for session in sessions
+            if isinstance(session.get("location"), str) and session["location"].strip()
+        })
         raise SystemExit(f"No race found at '{location}' in {year}. Available: {', '.join(available)}")
+    if len(matches) > 1:
+        raise SystemExit(f"Multiple races found at '{location}' in {year}; cannot choose a session.")
     return matches[0]
 
 
