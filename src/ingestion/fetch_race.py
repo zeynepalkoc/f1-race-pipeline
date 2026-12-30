@@ -51,7 +51,8 @@ def get_json(endpoint: str, params: dict) -> list[dict]:
             if response.status_code not in (429, 500, 502, 503, 504):
                 response.raise_for_status()
             log.warning("%s: HTTP %d, attempt %d/%d", endpoint, response.status_code, attempt, MAX_RETRIES)
-        time.sleep(2**attempt)  # back off: 2s, 4s, 8s
+        if attempt < MAX_RETRIES:
+            time.sleep(2**attempt)  # back off between attempts: 2s, then 4s
     raise RuntimeError(f"{endpoint}: still failing after {MAX_RETRIES} attempts")
 
 

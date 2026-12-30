@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from src.ingestion import fetch_race
 
@@ -37,11 +37,12 @@ class GetJsonTests(unittest.TestCase):
 
     @patch("src.ingestion.fetch_race.time.sleep")
     @patch("src.ingestion.fetch_race.requests.get")
-    def test_repeated_server_errors_raise_after_retries(self, get, _sleep):
+    def test_repeated_server_errors_raise_after_retries(self, get, sleep):
         get.return_value = Mock(status_code=503)
         with self.assertRaisesRegex(RuntimeError, "still failing"):
             fetch_race.get_json("laps", {})
         self.assertEqual(get.call_count, fetch_race.MAX_RETRIES)
+        self.assertEqual(sleep.call_args_list, [call(2), call(4)])
 
 
 class RaceIngestionTests(unittest.TestCase):
