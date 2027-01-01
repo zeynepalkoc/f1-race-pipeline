@@ -9,6 +9,7 @@ Output:
 """
 
 import argparse
+import hashlib
 import json
 import logging
 import time
@@ -91,10 +92,13 @@ def fetch_race(year: int, location: str) -> Path:
     metadata_path = out_dir / "_metadata.json"
     metadata_path.unlink(missing_ok=True)
     row_counts = {}
+    sha256 = {}
     for endpoint in ENDPOINTS:
         time.sleep(SECONDS_BETWEEN_REQUESTS)
         rows = get_json(endpoint, {"session_key": session_key})
-        save_json(rows, out_dir / f"{endpoint}.json")
+        dataset_path = out_dir / f"{endpoint}.json"
+        save_json(rows, dataset_path)
+        sha256[endpoint] = hashlib.sha256(dataset_path.read_bytes()).hexdigest()
         row_counts[endpoint] = len(rows)
         log.info("%-13s %6d rows", endpoint, len(rows))
 
@@ -103,6 +107,7 @@ def fetch_race(year: int, location: str) -> Path:
             "session": session,
             "fetched_at": datetime.now(timezone.utc).isoformat(),
             "row_counts": row_counts,
+            "sha256": sha256,
         },
         metadata_path,
     )

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -113,6 +114,9 @@ class RaceIngestionTests(unittest.TestCase):
             metadata = json.loads((output / "_metadata.json").read_text(encoding="utf-8"))
             self.assertEqual(metadata["session"], session)
             self.assertEqual(metadata["row_counts"], {name: 1 for name in fetch_race.ENDPOINTS})
+            for endpoint in fetch_race.ENDPOINTS:
+                data = (output / f"{endpoint}.json").read_bytes()
+                self.assertEqual(metadata["sha256"][endpoint], hashlib.sha256(data).hexdigest())
             self.assertTrue(metadata["fetched_at"])
 
 
