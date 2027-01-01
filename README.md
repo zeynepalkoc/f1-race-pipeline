@@ -41,7 +41,15 @@ python -m src.ingestion.fetch_race --year 2025 --location Monza
 This saves one JSON file per dataset (laps, pit stops, positions, weather...) to
 `data/raw/<session_key>/`, plus a `_metadata.json` with row counts, fetch time,
 and SHA-256 checksums of the saved files. The checksums can be used later to
-check whether a file has changed.
+check whether a file has changed. To verify a completed download:
+
+```bash
+python -m src.ingestion.verify_race data/raw/9912
+```
+
+The command exits with an error if metadata, checksums, or files are missing
+or if a saved file has changed. Older downloads without checksums need to be
+downloaded again before verification.
 
 ## Roadmap
 
