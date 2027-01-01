@@ -44,6 +44,17 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
+### Download a race
+
+```bash
+python -m src.ingestion.fetch_race --year 2025 --location Monza
+```
+
+This saves one JSON file per dataset (laps, pit stops, positions, weather...) to
+`data/raw/<session_key>/`, plus a `_metadata.json` with row counts, fetch time,
+and SHA-256 checksums of the saved files. The checksums can be used later to
+check whether a file has changed.
+
 ## Roadmap
 
 - [x] Repo setup
